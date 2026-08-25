@@ -1,11 +1,13 @@
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Scanner;
+import java.util.Comparator;
 
 public class RiskRipple {
 
     static Scanner scanner = new Scanner(System.in);
     static List<BusinessEvent> events = new ArrayList<>();
+    static List<TrainingExample> trainingData = createTrainingData();
 
     public static void main(String[] args) {
 
@@ -221,6 +223,7 @@ public class RiskRipple {
 
         showRiskAlert(riskLevel);
         analyzeCategories();
+        showAIRiskPrediction();
         showRipple();
         showRecommendation(riskLevel);
 
@@ -495,6 +498,296 @@ public class RiskRipple {
             );
         }
     }
+
+   static void showAIRiskPrediction() {
+
+    System.out.println();
+    System.out.println("------------- AI RISK PREDICTION -------------");
+    System.out.println("AI MODEL : K-NEAREST NEIGHBORS (KNN)");
+    System.out.println("Training examples used: " + trainingData.size());
+
+    int low = 0;
+    int medium = 0;
+    int high = 0;
+
+    for (int i = 0; i < events.size(); i++) {
+
+        BusinessEvent event = events.get(i);
+
+        String prediction = predictRisk(event);
+
+        System.out.println(
+                "Event #" + (i + 1) +
+                " -> AI predicted risk: " + prediction
+        );
+
+        if (prediction.equals("LOW")) {
+            low++;
+        } else if (prediction.equals("MEDIUM")) {
+            medium++;
+        } else {
+            high++;
+        }
+    }
+
+    String overallPrediction;
+
+    if (high >= medium && high >= low) {
+        overallPrediction = "HIGH";
+    } else if (medium >= low) {
+        overallPrediction = "MEDIUM";
+    } else {
+        overallPrediction = "LOW";
+    }
+
+    int total = events.size();
+    int dominantCount;
+
+    if (overallPrediction.equals("HIGH")) {
+        dominantCount = high;
+    } else if (overallPrediction.equals("MEDIUM")) {
+        dominantCount = medium;
+    } else {
+        dominantCount = low;
+    }
+
+    double confidence =
+            ((double) dominantCount / total) * 100;
+
+    System.out.println();
+    System.out.println(
+            "AI OVERALL PREDICTION : " + overallPrediction
+    );
+
+    System.out.printf(
+            "AI PREDICTION CONFIDENCE : %.0f%%%n",
+            confidence
+    );
+}
+
+static String predictRisk(BusinessEvent event) {
+
+    List<Neighbor> neighbors = new ArrayList<>();
+
+    double[] input = createFeatures(
+            event.category,
+            event.severity
+    );
+
+    for (TrainingExample example : trainingData) {
+
+        double[] trainingFeatures =
+                createFeatures(
+                        example.category,
+                        example.severity
+                );
+
+        double distance =
+                calculateDistance(input, trainingFeatures);
+
+        neighbors.add(
+                new Neighbor(
+                        example.riskLevel,
+                        distance
+                )
+        );
+    }
+
+    neighbors.sort(
+            Comparator.comparingDouble(
+                    neighbor -> neighbor.distance
+            )
+    );
+
+    int k = 3;
+
+    int low = 0;
+    int medium = 0;
+    int high = 0;
+
+    for (int i = 0; i < k; i++) {
+
+        String risk =
+                neighbors.get(i).riskLevel;
+
+        if (risk.equals("LOW")) {
+            low++;
+        } else if (risk.equals("MEDIUM")) {
+            medium++;
+        } else {
+            high++;
+        }
+    }
+
+    if (high >= medium && high >= low) {
+        return "HIGH";
+    }
+
+    if (medium >= low) {
+        return "MEDIUM";
+    }
+
+    return "LOW";
+}
+
+static double calculateDistance(
+        double[] a,
+        double[] b) {
+
+    double sum = 0;
+
+    for (int i = 0; i < a.length; i++) {
+
+        double difference =
+                a[i] - b[i];
+
+        sum += difference * difference;
+    }
+
+    return Math.sqrt(sum);
+}
+
+static double[] createFeatures(
+        String category,
+        int severity) {
+
+    double[] features = new double[8];
+
+    features[0] = severity / 10.0;
+
+    switch (category) {
+
+        case "Supplier":
+            features[1] = 1;
+            break;
+
+        case "Inventory":
+            features[2] = 1;
+            break;
+
+        case "Customer":
+            features[3] = 1;
+            break;
+
+        case "Finance":
+            features[4] = 1;
+            break;
+
+        case "Operations":
+            features[5] = 1;
+            break;
+
+        case "Delivery":
+            features[6] = 1;
+            break;
+
+        default:
+            features[7] = 1;
+            break;
+    }
+
+    return features;
+}
+
+static List<TrainingExample> createTrainingData() {
+
+    List<TrainingExample> data =
+            new ArrayList<>();
+
+    data.add(new TrainingExample("Supplier", 2, "LOW"));
+    data.add(new TrainingExample("Supplier", 3, "LOW"));
+    data.add(new TrainingExample("Supplier", 4, "LOW"));
+    data.add(new TrainingExample("Supplier", 5, "MEDIUM"));
+    data.add(new TrainingExample("Supplier", 6, "MEDIUM"));
+    data.add(new TrainingExample("Supplier", 7, "MEDIUM"));
+    data.add(new TrainingExample("Supplier", 8, "HIGH"));
+    data.add(new TrainingExample("Supplier", 9, "HIGH"));
+    data.add(new TrainingExample("Supplier", 10, "HIGH"));
+
+    data.add(new TrainingExample("Inventory", 2, "LOW"));
+    data.add(new TrainingExample("Inventory", 3, "LOW"));
+    data.add(new TrainingExample("Inventory", 4, "LOW"));
+    data.add(new TrainingExample("Inventory", 5, "MEDIUM"));
+    data.add(new TrainingExample("Inventory", 6, "MEDIUM"));
+    data.add(new TrainingExample("Inventory", 7, "MEDIUM"));
+    data.add(new TrainingExample("Inventory", 8, "HIGH"));
+    data.add(new TrainingExample("Inventory", 9, "HIGH"));
+    data.add(new TrainingExample("Inventory", 10, "HIGH"));
+
+    data.add(new TrainingExample("Customer", 2, "LOW"));
+    data.add(new TrainingExample("Customer", 3, "LOW"));
+    data.add(new TrainingExample("Customer", 4, "LOW"));
+    data.add(new TrainingExample("Customer", 5, "MEDIUM"));
+    data.add(new TrainingExample("Customer", 6, "MEDIUM"));
+    data.add(new TrainingExample("Customer", 7, "MEDIUM"));
+    data.add(new TrainingExample("Customer", 8, "HIGH"));
+    data.add(new TrainingExample("Customer", 9, "HIGH"));
+    data.add(new TrainingExample("Customer", 10, "HIGH"));
+
+    data.add(new TrainingExample("Finance", 2, "LOW"));
+    data.add(new TrainingExample("Finance", 3, "LOW"));
+    data.add(new TrainingExample("Finance", 4, "LOW"));
+    data.add(new TrainingExample("Finance", 5, "MEDIUM"));
+    data.add(new TrainingExample("Finance", 6, "MEDIUM"));
+    data.add(new TrainingExample("Finance", 7, "MEDIUM"));
+    data.add(new TrainingExample("Finance", 8, "HIGH"));
+    data.add(new TrainingExample("Finance", 9, "HIGH"));
+    data.add(new TrainingExample("Finance", 10, "HIGH"));
+
+    data.add(new TrainingExample("Operations", 2, "LOW"));
+    data.add(new TrainingExample("Operations", 3, "LOW"));
+    data.add(new TrainingExample("Operations", 4, "LOW"));
+    data.add(new TrainingExample("Operations", 5, "MEDIUM"));
+    data.add(new TrainingExample("Operations", 6, "MEDIUM"));
+    data.add(new TrainingExample("Operations", 7, "MEDIUM"));
+    data.add(new TrainingExample("Operations", 8, "HIGH"));
+    data.add(new TrainingExample("Operations", 9, "HIGH"));
+    data.add(new TrainingExample("Operations", 10, "HIGH"));
+
+    data.add(new TrainingExample("Delivery", 2, "LOW"));
+    data.add(new TrainingExample("Delivery", 3, "LOW"));
+    data.add(new TrainingExample("Delivery", 4, "LOW"));
+    data.add(new TrainingExample("Delivery", 5, "MEDIUM"));
+    data.add(new TrainingExample("Delivery", 6, "MEDIUM"));
+    data.add(new TrainingExample("Delivery", 7, "MEDIUM"));
+    data.add(new TrainingExample("Delivery", 8, "HIGH"));
+    data.add(new TrainingExample("Delivery", 9, "HIGH"));
+    data.add(new TrainingExample("Delivery", 10, "HIGH"));
+
+    return data;
+}
+
+static class TrainingExample {
+
+    String category;
+    int severity;
+    String riskLevel;
+
+    TrainingExample(
+            String category,
+            int severity,
+            String riskLevel) {
+
+        this.category = category;
+        this.severity = severity;
+        this.riskLevel = riskLevel;
+    }
+}
+
+static class Neighbor {
+
+    String riskLevel;
+    double distance;
+
+    Neighbor(
+            String riskLevel,
+            double distance) {
+
+        this.riskLevel = riskLevel;
+        this.distance = distance;
+    }
+}
+
 
     static void clearEvents() {
 
